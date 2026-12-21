@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "755524182690",
+    "project_id": "mosque-collection-app",
+    "storage_bucket": "mosque-collection-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:755524182690:android:fbb7880343499e2236adfb",
+        "android_client_info": {
+          "package_name": "com.mosquecollection.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVYIMJoEWxLfwicyffPFGE5rjxmsKrb4k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
