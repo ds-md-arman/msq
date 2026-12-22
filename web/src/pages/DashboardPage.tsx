@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react'
+﻿import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { ChartColumn, Clock, HandCoins, Wallet } from 'lucide-react'
 import { format, isSameMonth, isToday } from 'date-fns'
 import { useAuth, useIsPreview } from '../auth/auth-context'
@@ -56,6 +57,14 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
+
+      <Link
+        to="/collections"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-base font-semibold text-white shadow-sm hover:bg-brand-700 sm:w-auto sm:px-8"
+      >
+        <HandCoins className="h-5 w-5" aria-hidden="true" />
+        {t('dashboard.recordCollection')}
+      </Link>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (

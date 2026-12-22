@@ -85,3 +85,25 @@ export function openReceiptPrint(data: ReceiptData, labels: Record<string, strin
   win.document.write(html)
   win.document.close()
 }
+
+export function buildReceiptText(data: ReceiptData, labels: Record<string, string>): string {
+  const line = (label: string, value?: string) => (value ? `${label}: ${value}` : '')
+  return [
+    data.mosqueName || labels.mosqueName,
+    `${labels.receipt} - ${labels.paid}`,
+    line(labels.receiptNo, data.receiptId),
+    line(labels.family, data.familyName),
+    line(labels.house, data.houseLabel),
+    line(labels.area, data.areaName),
+    line(labels.contributionType, data.contributionType),
+    line(labels.period, data.period),
+    line(labels.paymentMethod, data.paymentMethodLabel),
+    line(labels.collectedOn, data.collectedOn),
+    line(labels.collector, data.collectorName),
+    line(labels.reference, data.reference),
+    line(labels.note, data.note),
+    line(labels.amountPaid, data.amountLabel),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}

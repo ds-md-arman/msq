@@ -1,5 +1,7 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+﻿import { useEffect, useRef } from 'react'
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
+import { AppLockGate } from './components/AppLock'
 import { AppShell } from './components/layout/AppShell'
 import { AreasPage } from './pages/AreasPage'
 import { CollectionsPage } from './pages/CollectionsPage'
@@ -14,19 +16,36 @@ import { ReportsPage } from './pages/ReportsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SignInPage } from './pages/SignInPage'
 import { UsersPage } from './pages/UsersPage'
+import { initNative } from './lib/native'
 import { RequireAuth, RequireRole } from './routes/guards'
+
+function NativeBridge() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const pathRef = useRef(pathname)
+
+  useEffect(() => {
+    pathRef.current = pathname
+  }, [pathname])
+
+  useEffect(() => initNative(navigate, () => pathRef.current), [navigate])
+  return null
+}
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <NativeBridge />
         <Routes>
           <Route path="/signin" element={<SignInPage />} />
 
           <Route
             element={
               <RequireAuth>
-                <AppShell />
+                <AppLockGate>
+                  <AppShell />
+                </AppLockGate>
               </RequireAuth>
             }
           >

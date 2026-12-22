@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { CircleDollarSign, HandCoins, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +30,9 @@ import { useMosqueSettings } from '../data/use-mosque-settings'
 import { usePayments, useQueuedPayments } from '../data/use-payments'
 import { isValidPeriod, roundCurrency } from '../lib/dues'
 import { formatMoney } from '../lib/money'
-import { openReceiptPrint } from '../lib/receipt'
+import { Capacitor } from '@capacitor/core'
+import { buildReceiptText, openReceiptPrint, type ReceiptData } from '../lib/receipt'
+import { shareText } from '../lib/share'
 import { FinancialEntryFormModal } from '../components/forms/FinancialEntryFormModal'
 import type { Due, Family, Payment } from '../types/entities'
 
@@ -506,30 +508,36 @@ export function CollectionsPage() {
     }
   }
 
-  function printPaymentReceipt(payment: Payment) {
+  function receiptDataFor(payment: Payment): ReceiptData {
     const family = familyById.get(payment.familyId)
     const type = typeById.get(payment.contributionTypeId)
     const house = houseById.get(payment.houseId)
-    openReceiptPrint(
-      {
-        receiptId: payment.receiptId,
+    return {
+      receiptId: payment.receiptId,
       mosqueName: mosqueSettings.mosqueName || t('receipt.mosqueName'),
       mosqueContact: mosqueSettings.contactNumber,
       mosqueAddress: mosqueSettings.address,
-        familyName: family?.familyName ?? t('common.none'),
-        houseLabel: house?.houseCode ?? t('common.none'),
-        areaName: areaNames.get(payment.areaId) ?? t('common.none'),
-        contributionType: type?.name ?? t('common.none'),
-        period: payment.period,
-        amountLabel: formatMoney(payment.amount, i18n.language),
-        paymentMethodLabel: t(`payments.methods.${payment.paymentMethod}`),
-        collectedOn: format(payment.collectedAt.toDate(), 'dd MMM yyyy'),
-        collectorName: payment.collectorName ?? t('common.none'),
-        reference: payment.reference,
-        note: payment.note,
-      },
-      receiptLabels(),
-    )
+      familyName: family?.familyName ?? t('common.none'),
+      houseLabel: house?.houseCode ?? t('common.none'),
+      areaName: areaNames.get(payment.areaId) ?? t('common.none'),
+      contributionType: type?.name ?? t('common.none'),
+      period: payment.period,
+      amountLabel: formatMoney(payment.amount, i18n.language),
+      paymentMethodLabel: t(`payments.methods.${payment.paymentMethod}`),
+      collectedOn: format(payment.collectedAt.toDate(), 'dd MMM yyyy'),
+      collectorName: payment.collectorName ?? t('common.none'),
+      reference: payment.reference,
+      note: payment.note,
+    }
+  }
+
+  function printPaymentReceipt(payment: Payment) {
+    openReceiptPrint(receiptDataFor(payment), receiptLabels())
+  }
+
+  function sharePaymentReceipt(payment: Payment) {
+    const labels = receiptLabels()
+    void shareText(labels.receipt, buildReceiptText(receiptDataFor(payment), labels))
   }
 
   function renderPayments() {
@@ -597,8 +605,16 @@ export function CollectionsPage() {
                   <p className="text-xs text-slate-500">{payment.period}</p>
                 </div>
                 <div className="flex gap-1">
-                  <Button size="sm" variant="ghost" onClick={() => printPaymentReceipt(payment)}>
-                    {t('receipt.print')}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      Capacitor.isNativePlatform()
+                        ? sharePaymentReceipt(payment)
+                        : printPaymentReceipt(payment)
+                    }
+                  >
+                    {Capacitor.isNativePlatform() ? t('receipt.share') : t('receipt.print')}
                   </Button>
                   {role === 'admin' ? (
                     <Button size="sm" variant="ghost" onClick={() => setCorrectionPaymentId(payment.id)}>

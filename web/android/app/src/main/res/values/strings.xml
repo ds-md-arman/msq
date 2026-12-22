@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mosque Collection</string>
+    <string name="title_activity_main">Mosque Collection</string>
+    <string name="package_name">org.mosque.collection</string>
+    <string name="custom_url_scheme">org.mosque.collection</string>
+</resources>
