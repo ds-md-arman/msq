@@ -1,0 +1,66 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors / IDEs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Node / web
+node_modules/
+dist/
+dist-ssr/
+*.local
+.web-*.timestamp-*
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+app.*.symbols
+app.*.map.json
+**/doc/api/
+**/ios/Flutter/.last_build_id
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*firebase-adminsdk*.json
+key.properties
+*.keystore
+*.jks
+*.p12
+
+# Firebase / Netlify tooling
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.netlify/
+
+# Temp
+tmp/
+temp/
+*.tmp
