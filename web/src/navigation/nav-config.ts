@@ -4,6 +4,7 @@ import {
   HandCoins,
   House,
   LayoutDashboard,
+  Megaphone,
   MapPin,
   PhoneCall,
   Receipt,
@@ -35,6 +36,12 @@ export const navSections: NavSection[] = [
         to: '/',
         labelKey: 'nav.dashboard',
         icon: LayoutDashboard,
+        roles: ['admin', 'collector'],
+      },
+      {
+        to: '/notices',
+        labelKey: 'nav.notices',
+        icon: Megaphone,
         roles: ['admin', 'collector'],
       },
       {

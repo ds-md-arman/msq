@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth, useIsPreview } from '../auth/auth-context'
 import { FamilyFormModal } from '../components/forms/FamilyFormModal'
+import { HintCard } from '../components/HintCard'
 import { PageHeader } from '../components/PageHeader'
 import { PreviewNotice } from '../components/PreviewNotice'
 import { Alert } from '../components/ui/Alert'
@@ -313,6 +314,7 @@ export function FamiliesPage() {
           ) : undefined
         }
       />
+      <HintCard id="families" text={t('hint.families')} />
       {notice ? <Alert tone={notice.tone}>{notice.message}</Alert> : null}
       <Card>
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:flex-wrap sm:items-center">

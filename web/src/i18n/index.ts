@@ -13,10 +13,8 @@ function detectLanguage(): AppLanguage {
   if (stored === 'en' || stored === 'bn') {
     return stored
   }
-  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('bn')) {
-    return 'bn'
-  }
-  return 'en'
+  // Bangla first: collectors in this app mostly read Bangla.
+  return 'bn'
 }
 
 const initialLanguage = detectLanguage()

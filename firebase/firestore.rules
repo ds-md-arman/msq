@@ -197,6 +197,29 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // ---- Added for mosque management features ----
+
+    // Notice board: everyone signed in can read, only admins post.
+    match /notices/{noticeId} {
+      allow read: if activeUser();
+      allow write: if isAdmin();
+    }
+
+    // Special funds (Ramadan, Eid, Fitra, building fund): everyone reads, admins write.
+    match /funds/{fundId} {
+      allow read: if activeUser();
+      allow write: if isAdmin();
+    }
+
+    // Staff and salary records are private to admins.
+    match /staff/{staffId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /salaryPayments/{paymentId} {
+      allow read, write: if isAdmin();
+    }
+
     match /auditLogs/{logId} {
       allow read: if isAdmin();
       allow create: if activeUser();

@@ -43,7 +43,7 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
                 aria-label={t('common.close')}
               >
                 <X className="h-5 w-5" />

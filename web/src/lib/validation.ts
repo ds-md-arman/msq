@@ -42,6 +42,21 @@ const contactNumberSchema = z
     'validation.contactInvalid',
   )
 
+const jamatTimeSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value), 'validation.timeInvalid')
+
+function coordinateSchema(limit: number, message: string) {
+  return z
+    .string()
+    .trim()
+    .refine((value) => {
+      const number = Number(value)
+      return value !== '' && Number.isFinite(number) && Math.abs(number) <= limit
+    }, message)
+}
+
 export const mosqueSettingsSchema = z.object({
   mosqueName: z
     .string()
@@ -52,6 +67,17 @@ export const mosqueSettingsSchema = z.object({
   contactNumber: contactNumberSchema,
   currency: z.literal('BDT'),
   defaultLanguage: z.enum(['en', 'bn']),
+  city: z.string().trim().min(1),
+  latitude: coordinateSchema(90, 'validation.latitudeInvalid'),
+  longitude: coordinateSchema(180, 'validation.longitudeInvalid'),
+  calcMethod: z.enum(['Karachi', 'MuslimWorldLeague', 'Egyptian', 'UmmAlQura']),
+  asrMadhab: z.enum(['hanafi', 'shafi']),
+  jamatFajr: jamatTimeSchema,
+  jamatDhuhr: jamatTimeSchema,
+  jamatAsr: jamatTimeSchema,
+  jamatMaghrib: jamatTimeSchema,
+  jamatIsha: jamatTimeSchema,
+  jamatJumuah: jamatTimeSchema,
 })
 
 export type MosqueSettingsValues = z.infer<typeof mosqueSettingsSchema>
@@ -199,3 +225,19 @@ export type CollectionValues = z.infer<typeof collectionSchema>
 export type FinancialEntryValues = z.infer<typeof financialEntrySchema>
 export type UserCreateValues = z.infer<typeof userCreateSchema>
 export type UserEditValues = z.infer<typeof userEditSchema>
+
+export const noticeSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'validation.noticeTitleRequired')
+    .max(80, 'validation.noticeTitleMax'),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'validation.noticeBodyRequired')
+    .max(1000, 'validation.noticeBodyMax'),
+  pinned: z.boolean(),
+})
+
+export type NoticeValues = z.infer<typeof noticeSchema>

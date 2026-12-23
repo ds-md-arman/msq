@@ -1,7 +1,7 @@
 ﻿import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ChartColumn, Clock, HandCoins, Share2, Wallet } from 'lucide-react'
+import { ChartColumn, Clock, HandCoins, Megaphone, PhoneCall, Search, Share2, Wallet, type LucideIcon } from 'lucide-react'
 import { format, isSameMonth, isToday } from 'date-fns'
 import { useAuth, useIsPreview } from '../auth/auth-context'
 import { PageHeader } from '../components/PageHeader'
@@ -20,7 +20,41 @@ import { buildDailySummaryText, summarizeByArea } from '../lib/daily-summary'
 import { formatMoney } from '../lib/money'
 import { shareText } from '../lib/share'
 import { useMosqueSettings } from '../data/use-mosque-settings'
-import { Button } from '../components/ui/Button'
+import { HintCard } from '../components/HintCard'
+import { PrayerTimesCard } from '../components/PrayerTimesCard'
+import { useNotices } from '../data/use-notices'
+import { configFromSettings } from '../lib/prayer-times'
+import { cn } from '../lib/utils'
+
+interface QuickTile {
+  key: string
+  label: string
+  icon: LucideIcon
+  to?: string
+  onClick?: () => void
+  primary?: boolean
+}
+
+function QuickTileView({ tile }: { tile: QuickTile }) {
+  const Icon = tile.icon
+  const className = cn(
+    'flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl p-3 text-center text-base font-semibold shadow-sm transition-colors',
+    tile.primary
+      ? 'bg-brand-600 text-white hover:bg-brand-700'
+      : 'bg-white text-slate-800 ring-1 ring-inset ring-slate-200 hover:bg-brand-50',
+  )
+  const inner = (
+    <>
+      <Icon className="h-7 w-7" aria-hidden="true" />
+      <span>{tile.label}</span>
+    </>
+  )
+  return tile.to ? (
+    <Link to={tile.to} className={className}>{inner}</Link>
+  ) : (
+    <button type="button" onClick={tile.onClick} className={className}>{inner}</button>
+  )
+}
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation()
@@ -35,6 +69,7 @@ export function DashboardPage() {
   const { families } = useFamilies(scope, dataEnabled)
   const { types } = useContributionTypes(!isPreview)
   const { settings } = useMosqueSettings(!isPreview)
+  const { notices } = useNotices(!isPreview, 3)
   const now = new Date()
   const period = format(now, 'yyyy-MM')
   const { dues, status: duesStatus } = useDues(period, scope, dataEnabled && isValidPeriod(period))
@@ -82,34 +117,69 @@ export function DashboardPage() {
     { label: t('dashboard.pendingSync'), value: String(queued.length), icon: Clock },
   ]
 
+  const tiles: QuickTile[] = [
+    { key: 'record', label: t('dashboard.recordCollection'), icon: HandCoins, to: '/collections', primary: true },
+    { key: 'unpaid', label: t('nav.unpaid'), icon: PhoneCall, to: '/unpaid' },
+    { key: 'find', label: t('quick.findFamily'), icon: Search, to: '/families' },
+    ...(todayPayments.length > 0
+      ? [{ key: 'share', label: t('dashboard.shareSummary'), icon: Share2, onClick: shareDailySummary }]
+      : []),
+    ...(role === 'admin'
+      ? [
+          { key: 'notice', label: t('quick.postNotice'), icon: Megaphone, to: '/notices' },
+          { key: 'reports', label: t('nav.reports'), icon: ChartColumn, to: '/reports' },
+        ]
+      : []),
+  ]
+
   return (
     <div className="space-y-6">
-      <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
+      <PageHeader
+        title={profile?.displayName ? t('dashboard.greeting', { name: profile.displayName }) : t('dashboard.title')}
+        subtitle={format(now, 'dd MMM yyyy')}
+      />
 
-      <Link
-        to="/collections"
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-base font-semibold text-white shadow-sm hover:bg-brand-700 sm:w-auto sm:px-8"
-      >
-        <HandCoins className="h-5 w-5" aria-hidden="true" />
-        {t('dashboard.recordCollection')}
-      </Link>
+      <HintCard id="home" text={t('hint.home')} />
 
-      {todayPayments.length > 0 ? (
-        <Button variant="secondary" size="lg" className="w-full sm:w-auto" onClick={shareDailySummary}>
-          <Share2 className="mr-2 h-5 w-5" aria-hidden="true" />
-          {t('dashboard.shareSummary')}
-        </Button>
-      ) : null}
+      <PrayerTimesCard
+        config={configFromSettings(settings)}
+        jamat={settings.jamat}
+        locationSet={typeof settings.latitude === 'number' && typeof settings.longitude === 'number'}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={t('dashboard.quick')} className="space-y-3">
+        <h2 className="text-base font-semibold text-slate-900">{t('dashboard.quick')}</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+          {tiles.map((tile) => <QuickTileView key={tile.key} tile={tile} />)}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => (
           <StatCard key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} />
         ))}
       </div>
 
+      {notices.length > 0 ? (
+        <Card>
+          <CardHeader className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-slate-900">{t('notices.latest')}</h2>
+            <Link to="/notices" className="text-sm font-medium text-brand-700 hover:underline">{t('notices.viewAll')}</Link>
+          </CardHeader>
+          <ul className="divide-y divide-slate-100">
+            {notices.slice(0, 3).map((notice) => (
+              <li key={notice.id} className="px-5 py-3">
+                <p className="font-medium text-slate-900">{notice.title}</p>
+                <p className="line-clamp-2 text-sm text-slate-600">{notice.body}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
-          <h2 className="text-sm font-semibold text-slate-900">{t('dashboard.recent')}</h2>
+          <h2 className="text-base font-semibold text-slate-900">{t('dashboard.recent')}</h2>
         </CardHeader>
         {status === 'loading' && dataEnabled ? (
           <div className="flex justify-center py-8"><Spinner /></div>

@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import type { AsrMadhab, CalcMethodKey, JamatTimes } from '../lib/prayer-times'
 import type { Role } from './roles'
 
 export interface Area {
@@ -164,6 +165,12 @@ export interface MosqueSettings {
   contactNumber: string
   currency: 'BDT'
   defaultLanguage: AppLanguage
+  city?: string
+  latitude?: number
+  longitude?: number
+  calcMethod?: CalcMethodKey
+  asrMadhab?: AsrMadhab
+  jamat?: JamatTimes
   updatedAt?: Timestamp
 }
 
@@ -173,4 +180,27 @@ export interface MosqueSettingsInput {
   contactNumber: string
   currency: 'BDT'
   defaultLanguage: AppLanguage
+  city: string
+  latitude: number
+  longitude: number
+  calcMethod: CalcMethodKey
+  asrMadhab: AsrMadhab
+  jamat: JamatTimes
+}
+
+export interface Notice {
+  id: string
+  title: string
+  body: string
+  pinned: boolean
+  createdBy: string
+  createdByName?: string
+  createdAt?: Timestamp
+  updatedAt?: Timestamp
+}
+
+export interface NoticeInput {
+  title: string
+  body: string
+  pinned: boolean
 }

@@ -22,6 +22,8 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    /* 17px base: every rem-based size (text, buttons, spacing) grows about 6% */
+    font-size: 106.25%;
   }
 
   body {

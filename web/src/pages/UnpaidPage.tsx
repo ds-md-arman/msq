@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { MessageCircle, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth, useIsPreview } from '../auth/auth-context'
+import { HintCard } from '../components/HintCard'
 import { PageHeader } from '../components/PageHeader'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -135,6 +136,7 @@ export function UnpaidPage() {
         title={t('unpaid.title')}
         subtitle={t('unpaid.subtitle', { count: rows.length, amount: formatMoney(totalOwed, i18n.language) })}
       />
+      <HintCard id="unpaid" text={t('hint.unpaid')} />
       <Card>
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:flex-wrap sm:items-center">
           <Input

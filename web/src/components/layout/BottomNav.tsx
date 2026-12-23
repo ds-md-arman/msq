@@ -7,6 +7,12 @@ import { navSections, type NavItem } from '../../navigation/nav-config'
 
 const BOTTOM_PATHS = ['/', '/collections', '/unpaid', '/families']
 
+// Short labels so the tab names fit on small phones.
+const BOTTOM_LABELS: Record<string, string> = {
+  '/': 'nav.home',
+  '/collections': 'nav.collect',
+}
+
 export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { t } = useTranslation()
   const { role } = useAuth()
@@ -16,7 +22,7 @@ export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
     navSections.flatMap((section) => section.items).find((item) => item.to === path),
   ).filter((item): item is NavItem => item !== undefined && item.roles.includes(role))
 
-  const tabClass = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium'
+  const tabClass = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[0.8125rem] font-medium'
 
   return (
     <nav
@@ -35,7 +41,7 @@ export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
             }
           >
             <Icon className="h-6 w-6" aria-hidden="true" />
-            <span className="max-w-full truncate px-1">{t(item.labelKey)}</span>
+            <span className="max-w-full truncate px-1">{t(BOTTOM_LABELS[item.to] ?? item.labelKey)}</span>
           </NavLink>
         )
       })}
