@@ -30,9 +30,8 @@ import { useMosqueSettings } from '../data/use-mosque-settings'
 import { usePayments, useQueuedPayments } from '../data/use-payments'
 import { isValidPeriod, roundCurrency } from '../lib/dues'
 import { formatMoney } from '../lib/money'
-import { Capacitor } from '@capacitor/core'
-import { buildReceiptText, openReceiptPrint, type ReceiptData } from '../lib/receipt'
-import { shareText } from '../lib/share'
+import { ReceiptPreviewModal } from '../components/ReceiptPreviewModal'
+import { buildReceiptHtml, buildReceiptText, type ReceiptData } from '../lib/receipt'
 import { FinancialEntryFormModal } from '../components/forms/FinancialEntryFormModal'
 import type { Due, Family, Payment } from '../types/entities'
 
@@ -77,6 +76,7 @@ export function CollectionsPage() {
     reload: reloadTypes,
   } = useContributionTypes(!isPreview)
 
+  const [previewPayment, setPreviewPayment] = useState<Payment | null>(null)
   const [period, setPeriod] = useState(() => format(new Date(), 'yyyy-MM'))
   const [areaFilter, setAreaFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -531,15 +531,6 @@ export function CollectionsPage() {
     }
   }
 
-  function printPaymentReceipt(payment: Payment) {
-    openReceiptPrint(receiptDataFor(payment), receiptLabels())
-  }
-
-  function sharePaymentReceipt(payment: Payment) {
-    const labels = receiptLabels()
-    void shareText(labels.receipt, buildReceiptText(receiptDataFor(payment), labels))
-  }
-
   function renderPayments() {
     if (paymentsStatus === 'error') {
       return (
@@ -605,16 +596,8 @@ export function CollectionsPage() {
                   <p className="text-xs text-slate-500">{payment.period}</p>
                 </div>
                 <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      Capacitor.isNativePlatform()
-                        ? sharePaymentReceipt(payment)
-                        : printPaymentReceipt(payment)
-                    }
-                  >
-                    {Capacitor.isNativePlatform() ? t('receipt.share') : t('receipt.print')}
+                  <Button size="sm" variant="ghost" onClick={() => setPreviewPayment(payment)}>
+                    {t('receipt.preview')}
                   </Button>
                   {role === 'admin' ? (
                     <Button size="sm" variant="ghost" onClick={() => setCorrectionPaymentId(payment.id)}>
@@ -780,6 +763,16 @@ export function CollectionsPage() {
         onClose={() => setCollectTarget(null)}
         onRecorded={handleRecorded}
       />
+      {previewPayment ? (
+        <ReceiptPreviewModal
+          open
+          onClose={() => setPreviewPayment(null)}
+          receiptId={previewPayment.receiptId}
+          title={t('receipt.title')}
+          html={buildReceiptHtml(receiptDataFor(previewPayment), receiptLabels())}
+          text={buildReceiptText(receiptDataFor(previewPayment), receiptLabels())}
+        />
+      ) : null}
       <FinancialEntryFormModal
         open={Boolean(correctionPaymentId)}
         onClose={() => setCorrectionPaymentId('')}
