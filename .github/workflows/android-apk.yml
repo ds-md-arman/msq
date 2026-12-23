@@ -55,6 +55,15 @@ jobs:
       - name: Decode signing key
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.keystore"
 
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('web/android/**/*.gradle', 'web/android/gradle/wrapper/gradle-wrapper.properties', 'web/package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Build signed APK
         working-directory: web/android
         env:
@@ -62,7 +71,28 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleRelease -PversionCode=${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          cat > "$RUNNER_TEMP/mirror.gradle" <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def swap = { repo ->
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+              repo.url = uri(mirror)
+            }
+          }
+          allprojects {
+            buildscript.repositories.all(swap)
+            repositories.all(swap)
+          }
+          EOF
+          for attempt in 1 2 3; do
+            INIT=""
+            if [ "$attempt" -eq 3 ]; then INIT="-I $RUNNER_TEMP/mirror.gradle"; fi
+            if ./gradlew assembleRelease -PversionCode=${{ github.run_number }} $INIT; then exit 0; fi
+            echo "Gradle attempt $attempt failed. Waiting before retry."
+            sleep 90
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
