@@ -55,6 +55,15 @@ jobs:
       - name: Decode signing key
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/release.keystore"
 
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('web/android/**/*.gradle', 'web/android/gradle/wrapper/gradle-wrapper.properties', 'web/package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Build signed APK
         working-directory: web/android
         env:
@@ -62,7 +71,42 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleRelease -PversionCode=${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          cat > "$RUNNER_TEMP/mirror.gradle" <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def swap = { repo ->
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+              repo.url = uri(mirror)
+            }
+          }
+          allprojects {
+            buildscript.repositories.all(swap)
+            repositories.all(swap)
+          }
+          EOF
+          set -o pipefail
+          for attempt in 1 2 3; do
+            INIT=""
+            if [ "$attempt" -eq 3 ]; then INIT="-I $RUNNER_TEMP/mirror.gradle"; fi
+            LOG="$RUNNER_TEMP/gradle-$attempt.log"
+            if ./gradlew assembleRelease -PversionCode=${{ github.run_number }} $INIT 2>&1 | tee "$LOG"; then exit 0; fi
+            # Retry only for network trouble. Any other error is real: stop and show it.
+            if ! grep -qE "429|Too Many Requests|Could not (resolve|GET|HEAD)|Connection reset|timed out|Read timed out" "$LOG"; then
+              break
+            fi
+            echo "Network problem on attempt $attempt. Waiting before retry."
+            sleep 60
+          done
+          {
+            echo "### Gradle error"
+            echo '```'
+            grep -m1 -A25 "What went wrong" "$LOG" || tail -40 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Gradle failed. The real error is in the run Summary page and just above."
+          grep -m1 -B2 -A25 "What went wrong" "$LOG" || true
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
