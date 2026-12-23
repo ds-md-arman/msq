@@ -8,15 +8,25 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:unit": "node --test tests/dues.test.ts tests/payments.test.ts",
-    "test:rules": "node --test tests/firestore.rules.test.mjs"
+    "test:unit": "node --test tests/dues.test.ts tests/payments.test.ts tests/check-env.test.mjs tests/native.test.ts tests/app-lock.test.ts tests/receipt-text.test.ts tests/unpaid.test.ts tests/daily-summary.test.ts tests/receipt-file.test.ts",
+    "test:rules": "node --test tests/firestore.rules.test.mjs",
+    "check-env": "node scripts/check-env.mjs",
+    "cap:sync": "npm run build && cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3",
     "@hookform/resolvers": "^7.0.12",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "firebase": "^13.4.0",
+    "html2canvas": "^1.4.1",
     "i18next": "^27.2.11",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -29,6 +39,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.7.1",
     "@eslint/js": "^10.0.1",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",

@@ -5,6 +5,7 @@ import {
   House,
   LayoutDashboard,
   MapPin,
+  PhoneCall,
   Receipt,
   Settings,
   Shield,
@@ -69,6 +70,12 @@ export const navSections: NavSection[] = [
         to: '/dues',
         labelKey: 'nav.dues',
         icon: Wallet,
+        roles: ['admin', 'collector'],
+      },
+      {
+        to: '/unpaid',
+        labelKey: 'nav.unpaid',
+        icon: PhoneCall,
         roles: ['admin', 'collector'],
       },
       {

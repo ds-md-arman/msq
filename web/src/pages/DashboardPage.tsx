@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from 'react'
+﻿import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChartColumn, Clock, HandCoins, Wallet } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ChartColumn, Clock, HandCoins, Share2, Wallet } from 'lucide-react'
 import { format, isSameMonth, isToday } from 'date-fns'
 import { useAuth, useIsPreview } from '../auth/auth-context'
 import { PageHeader } from '../components/PageHeader'
@@ -15,7 +16,11 @@ import { useContributionTypes } from '../data/use-contribution-types'
 import { useDues } from '../data/use-dues'
 import { syncAllQueuedCollections } from '../data/payments'
 import { isValidPeriod, sumDues } from '../lib/dues'
+import { buildDailySummaryText, summarizeByArea } from '../lib/daily-summary'
 import { formatMoney } from '../lib/money'
+import { shareText } from '../lib/share'
+import { useMosqueSettings } from '../data/use-mosque-settings'
+import { Button } from '../components/ui/Button'
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation()
@@ -29,6 +34,7 @@ export function DashboardPage() {
   const { queued, refresh } = useQueuedPayments(profile?.uid)
   const { families } = useFamilies(scope, dataEnabled)
   const { types } = useContributionTypes(!isPreview)
+  const { settings } = useMosqueSettings(!isPreview)
   const now = new Date()
   const period = format(now, 'yyyy-MM')
   const { dues, status: duesStatus } = useDues(period, scope, dataEnabled && isValidPeriod(period))
@@ -46,6 +52,29 @@ export function DashboardPage() {
   const monthTotal = payments.filter((p) => isSameMonth(p.collectedAt.toDate(), now)).reduce((s, p) => s + p.amount, 0)
   const outstanding = useMemo(() => sumDues(dues).outstanding, [dues])
 
+  const todayPayments = payments.filter((p) => isToday(p.collectedAt.toDate()))
+
+  function shareDailySummary() {
+    const areaNames = new Map(areas.map((a) => [a.id, a.name]))
+    const rows = summarizeByArea(todayPayments).map((row) => ({
+      name: areaNames.get(row.areaId) ?? t('common.none'),
+      amount: formatMoney(row.total, i18n.language),
+      count: row.count,
+    }))
+    const text = buildDailySummaryText({
+      heading: settings.mosqueName || t('receipt.mosqueName'),
+      title: t('dashboard.summaryTitle'),
+      dateLabel: format(now, 'dd MMM yyyy'),
+      totalLabel: t('dashboard.summaryTotal'),
+      totalAmount: formatMoney(todayTotal, i18n.language),
+      countLabel: t('dashboard.summaryCount'),
+      count: todayPayments.length,
+      byAreaLabel: t('dashboard.summaryByArea'),
+      rows,
+    })
+    void shareText(t('dashboard.summaryTitle'), text)
+  }
+
   const stats = [
     { label: t('dashboard.todayCollections'), value: formatMoney(todayTotal, i18n.language), icon: HandCoins },
     { label: t('dashboard.monthCollections'), value: formatMoney(monthTotal, i18n.language), icon: ChartColumn },
@@ -56,6 +85,21 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
+
+      <Link
+        to="/collections"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-base font-semibold text-white shadow-sm hover:bg-brand-700 sm:w-auto sm:px-8"
+      >
+        <HandCoins className="h-5 w-5" aria-hidden="true" />
+        {t('dashboard.recordCollection')}
+      </Link>
+
+      {todayPayments.length > 0 ? (
+        <Button variant="secondary" size="lg" className="w-full sm:w-auto" onClick={shareDailySummary}>
+          <Share2 className="mr-2 h-5 w-5" aria-hidden="true" />
+          {t('dashboard.shareSummary')}
+        </Button>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (

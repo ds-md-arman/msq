@@ -1,7 +1,8 @@
-import { LogOut, Menu } from 'lucide-react'
+﻿import { LogOut, Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/auth-context'
+import { AppLockSettingsButton } from '../AppLock'
 import { LanguageSwitcher } from '../LanguageSwitcher'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -52,6 +53,7 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
 
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
+          <AppLockSettingsButton />
           <Button
             variant="ghost"
             size="sm"

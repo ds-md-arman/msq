@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useIsPreview } from '../../auth/auth-context'
 import { useMosqueSettings } from '../../data/use-mosque-settings'
 import { applyDefaultLanguage } from '../../i18n'
+import { OfflineBanner } from '../OfflineBanner'
+import { BottomNav } from './BottomNav'
 import { Brand } from './Brand'
 import { Header } from './Header'
 import { SidebarNav } from './SidebarNav'
@@ -52,9 +54,12 @@ export function AppShell() {
         </div>
       ) : null}
 
+      <BottomNav onOpenMenu={() => setMenuOpen(true)} />
+
       <div className="lg:pl-72">
         <Header onOpenMenu={() => setMenuOpen(true)} />
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        <OfflineBanner />
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 lg:pb-6 sm:px-6 lg:px-8">
           <Outlet />
         </main>
       </div>
