@@ -7,6 +7,7 @@ import {
   Megaphone,
   MapPin,
   PhoneCall,
+  PiggyBank,
   Receipt,
   Settings,
   Shield,
@@ -42,6 +43,12 @@ export const navSections: NavSection[] = [
         to: '/notices',
         labelKey: 'nav.notices',
         icon: Megaphone,
+        roles: ['admin', 'collector'],
+      },
+      {
+        to: '/funds',
+        labelKey: 'nav.funds',
+        icon: PiggyBank,
         roles: ['admin', 'collector'],
       },
       {

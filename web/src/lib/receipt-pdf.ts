@@ -1,7 +1,4 @@
-import { Capacitor } from '@capacitor/core'
-import { Directory, Filesystem } from '@capacitor/filesystem'
-import { Share } from '@capacitor/share'
-import { stripDataUriPrefix } from './receipt-file'
+import { saveOrShareFile } from './file-save'
 
 const PAGE_WIDTH_MM = 148
 const MARGIN_MM = 8
@@ -42,37 +39,4 @@ export async function renderReceiptPdf(html: string): Promise<Blob> {
   }
 }
 
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(reader.error)
-    reader.onloadend = () => resolve(stripDataUriPrefix(String(reader.result)))
-    reader.readAsDataURL(blob)
-  })
-}
-
-export async function saveOrShareReceiptPdf(
-  blob: Blob,
-  fileName: string,
-  title: string,
-): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
-    const data = await blobToBase64(blob)
-    const saved = await Filesystem.writeFile({ path: fileName, data, directory: Directory.Cache })
-    try {
-      await Share.share({ title, files: [saved.uri], dialogTitle: title })
-    } catch {
-      // user closed the share sheet
-    }
-    return
-  }
-
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
+export const saveOrShareReceiptPdf = saveOrShareFile

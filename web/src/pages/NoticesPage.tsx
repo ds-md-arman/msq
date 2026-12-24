@@ -15,7 +15,7 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { Spinner } from '../components/ui/Spinner'
 import { deleteNotice } from '../data/notices'
 import { useNotices } from '../data/use-notices'
-import { firestoreErrorMessage } from '../lib/firestore-errors'
+import { firestoreErrorWithHint } from '../lib/firestore-errors'
 import type { Notice } from '../types/entities'
 
 interface Flash {
@@ -62,7 +62,7 @@ export function NoticesPage() {
       setToDelete(null)
       reload()
     } catch (error) {
-      setFlash({ tone: 'error', message: firestoreErrorMessage(error, t) })
+      setFlash({ tone: 'error', message: firestoreErrorWithHint(error, t, t('notices.permissionHint')) })
       setToDelete(null)
     } finally {
       setBusy(false)

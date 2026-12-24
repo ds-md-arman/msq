@@ -1,12 +1,7 @@
-﻿export function downloadBlob(filename: string, content: string, type: string) {
-  const blob = new Blob([content], { type })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
+import { saveOrShareFile } from './file-save'
+
+// Excel needs this marker to show Bangla text in a CSV correctly.
+const UTF8_BOM = '\uFEFF'
 
 function csvCell(value: unknown): string {
   const s = value == null ? '' : String(value)
@@ -20,10 +15,16 @@ export function toCsv(rows: Record<string, unknown>[], columns: string[]): strin
   return [header, ...body].join('\n')
 }
 
-export function downloadCsv(filename: string, rows: Record<string, unknown>[], columns: string[]) {
-  downloadBlob(filename, toCsv(rows, columns), 'text/csv;charset=utf-8')
+export async function downloadCsv(
+  filename: string,
+  rows: Record<string, unknown>[],
+  columns: string[],
+): Promise<void> {
+  const blob = new Blob([UTF8_BOM + toCsv(rows, columns)], { type: 'text/csv;charset=utf-8' })
+  await saveOrShareFile(blob, filename, filename)
 }
 
-export function downloadJson(filename: string, data: unknown) {
-  downloadBlob(filename, JSON.stringify(data, null, 2), 'application/json')
+export async function downloadJson(filename: string, data: unknown): Promise<void> {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  await saveOrShareFile(blob, filename, filename)
 }

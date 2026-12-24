@@ -409,7 +409,7 @@ export function DuesPage() {
       {notice ? <Alert tone={notice.tone}>{notice.message}</Alert> : null}
 
       {showSummary ? (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2">
           <StatCard
             label={t('dues.summary.expected')}
             value={formatMoney(totals.expected, i18n.language)}

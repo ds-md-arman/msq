@@ -127,7 +127,36 @@ export interface FinancialEntry {
   recordedByName?: string
   referenceId?: string
   note?: string
+  fundId?: string
+  donorName?: string
   createdAt?: Timestamp
+}
+
+export interface Fund {
+  id: string
+  name: string
+  /** 0 means no target. */
+  goal: number
+  raised: number
+  active: boolean
+  createdBy: string
+  createdAt?: Timestamp
+  updatedAt?: Timestamp
+}
+
+export interface FundInput {
+  name: string
+  goal: number
+}
+
+export interface DonationInput {
+  /** Empty string means the general Jumu'ah box, not a special fund. */
+  fundId: string
+  fundName: string
+  amount: number
+  date: Date
+  donorName: string
+  note: string
 }
 
 export interface FinancialEntryInput {

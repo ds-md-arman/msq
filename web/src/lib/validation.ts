@@ -241,3 +241,33 @@ export const noticeSchema = z.object({
 })
 
 export type NoticeValues = z.infer<typeof noticeSchema>
+
+const goalSchema = z
+  .string()
+  .trim()
+  .refine((value) => {
+    if (value === '') return true
+    if (!/^\d+(\.\d{1,2})?$/.test(value)) return false
+    return Number(value) <= 100_000_000
+  }, 'validation.goalInvalid')
+
+export const fundSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'validation.fundNameRequired')
+    .max(80, 'validation.fundNameMax'),
+  goal: goalSchema,
+})
+
+export type FundValues = z.infer<typeof fundSchema>
+
+export const donationSchema = z.object({
+  fundId: z.string(),
+  amount: amountSchema,
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.dateInvalid'),
+  donorName: z.string().trim().max(80, 'validation.nameMax'),
+  note: z.string().trim().max(200, 'validation.noteMax'),
+})
+
+export type DonationValues = z.infer<typeof donationSchema>

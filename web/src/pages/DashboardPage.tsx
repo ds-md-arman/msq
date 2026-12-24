@@ -1,7 +1,7 @@
 ﻿import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ChartColumn, Clock, HandCoins, Megaphone, PhoneCall, Search, Share2, Wallet, type LucideIcon } from 'lucide-react'
+import { ChartColumn, Clock, HandCoins, Megaphone, PhoneCall, PiggyBank, Search, Share2, Wallet, type LucideIcon } from 'lucide-react'
 import { format, isSameMonth, isToday } from 'date-fns'
 import { useAuth, useIsPreview } from '../auth/auth-context'
 import { PageHeader } from '../components/PageHeader'
@@ -127,6 +127,7 @@ export function DashboardPage() {
     ...(role === 'admin'
       ? [
           { key: 'notice', label: t('quick.postNotice'), icon: Megaphone, to: '/notices' },
+          { key: 'box', label: t('funds.box'), icon: PiggyBank, to: '/funds?box=1' },
           { key: 'reports', label: t('nav.reports'), icon: ChartColumn, to: '/reports' },
         ]
       : []),
@@ -154,7 +155,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <StatCard key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} />
         ))}

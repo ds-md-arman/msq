@@ -6,6 +6,7 @@ import { PageHeader } from '../components/PageHeader'
 import { PreviewNotice } from '../components/PreviewNotice'
 import { Alert } from '../components/ui/Alert'
 import { Badge } from '../components/ui/Badge'
+import { StatCard } from '../components/StatCard'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -24,6 +25,8 @@ import { usePayments } from '../data/use-payments'
 import { useYearDues } from '../data/use-year-dues'
 import { isValidPeriod, isValidYear, sumDues } from '../lib/dues'
 import { downloadCsv, downloadJson } from '../lib/export'
+import { ReportPreviewModal } from '../components/ReportPreviewModal'
+import { buildReportHtml, type ReportTable } from '../lib/report-html'
 import { formatMoney } from '../lib/money'
 import type { Due, Payment } from '../types/entities'
 
@@ -85,6 +88,8 @@ export function ReportsPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
+  const [exportError, setExportError] = useState<string | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
 
   const areaById = useMemo(() => new Map(areas.map((a) => [a.id, a.name])), [areas])
   const familyById = useMemo(() => new Map(families.map((f) => [f.id, f])), [families])
@@ -207,7 +212,7 @@ export function ReportsPage() {
     balance: acc.balance + row.balance,
   }), { expected: 0, paid: 0, balance: 0 }), [yearRows])
 
-  function exportCurrent() {
+  async function exportCurrentFile() {
     if (visibleTab === 'yearly') {
       const columns = ['family', 'house', 'area', 'expected', 'paid', 'balance', ...MONTHS.map((m) => `month_${m}`)]
       const rows = yearRows.map((row) => ({
@@ -219,7 +224,7 @@ export function ReportsPage() {
         balance: row.balance,
         ...Object.fromEntries(MONTHS.map((m) => [`month_${m}`, row.months[m]?.paid ?? 0])),
       }))
-      downloadCsv(`yearly-report-${year}.csv`, rows, columns)
+      await downloadCsv(`yearly-report-${year}.csv`, rows, columns)
       return
     }
     if (visibleTab === 'collections') {
@@ -236,7 +241,7 @@ export function ReportsPage() {
         collector: p.collectorName ?? '',
         reference: p.reference ?? '',
       }))
-      downloadCsv('collections-report.csv', rows, ['receiptId','date','family','house','area','type','period','amount','method','collector','reference'])
+      await downloadCsv('collections-report.csv', rows, ['receiptId','date','family','house','area','type','period','amount','method','collector','reference'])
       return
     }
     if (visibleTab === 'arrears') {
@@ -251,7 +256,7 @@ export function ReportsPage() {
         balance: d.balance,
         status: d.status,
       }))
-      downloadCsv('arrears-report.csv', rows, ['family','house','area','type','period','expected','paid','balance','status'])
+      await downloadCsv('arrears-report.csv', rows, ['family','house','area','type','period','expected','paid','balance','status'])
       return
     }
     const rows = filteredEntries.map((e) => ({
@@ -263,17 +268,132 @@ export function ReportsPage() {
       note: e.note ?? '',
       recordedBy: e.recordedByName ?? '',
     }))
-    downloadCsv('finance-report.csv', rows, ['type','category','amount','date','referenceId','note','recordedBy'])
+    await downloadCsv('finance-report.csv', rows, ['type','category','amount','date','referenceId','note','recordedBy'])
+  }
+
+  async function runExport(job: () => Promise<void>, successMessage?: string) {
+    setNotice(null)
+    setExportError(null)
+    try {
+      await job()
+      if (successMessage) setNotice(successMessage)
+    } catch {
+      setExportError(t('reports.exportFailed'))
+    }
+  }
+
+  function exportCurrent() {
+    void runExport(exportCurrentFile)
   }
 
   function exportBackup() {
-    downloadJson(`mosque-backup-${format(new Date(), 'yyyy-MM-dd')}.json`, {
-      exportedAt: new Date().toISOString(),
-      payments: filteredPayments,
-      dues: filteredDues,
-      financialEntries: filteredEntries,
-    })
-    setNotice(t('reports.backupExported'))
+    void runExport(
+      () => downloadJson(`mosque-backup-${format(new Date(), 'yyyy-MM-dd')}.json`, {
+        exportedAt: new Date().toISOString(),
+        payments: filteredPayments,
+        dues: filteredDues,
+        financialEntries: filteredEntries,
+      }),
+      t('reports.backupExported'),
+    )
+  }
+
+  /** The table shown in the preview and the PDF: same rows as the screen, with readable labels. */
+  function buildCurrentTable(): ReportTable {
+    const lang = i18n.language
+    const money = (value: number) => formatMoney(value, lang)
+    const heading = [
+      mosqueSettings.mosqueName || t('receipt.mosqueName'),
+      mosqueSettings.address,
+      mosqueSettings.contactNumber,
+    ]
+    const generatedLabel = `${t('receipt.generatedAt')}: ${format(new Date(), 'dd MMM yyyy, HH:mm')}`
+    const range = [from, to].filter(Boolean).join(' - ')
+    if (visibleTab === 'yearly') {
+      return {
+        heading,
+        title: t('reports.yearlyTitle'),
+        subtitle: year,
+        generatedLabel,
+        columns: [t('reports.family'), t('filters.house'), t('filters.area'), ...MONTHS, t('reports.expectedTotal'), t('reports.paidTotal'), t('reports.balanceTotal')],
+        rows: yearRows.map((row) => [
+          row.family, row.house, row.area,
+          ...MONTHS.map((m) => (row.months[m]?.paid ? money(row.months[m].paid) : '-')),
+          money(row.expected), money(row.paid), money(row.balance),
+        ]),
+        totals: [
+          t('reports.total'), '', '',
+          ...MONTHS.map((m) => money(yearRows.reduce((sum, row) => sum + (row.months[m]?.paid ?? 0), 0))),
+          money(yearSummary.expected), money(yearSummary.paid), money(yearSummary.balance),
+        ],
+        numericColumns: Array.from({ length: 15 }, (_, i) => i + 3),
+      }
+    }
+    if (visibleTab === 'collections') {
+      return {
+        heading,
+        title: t('reports.collections'),
+        subtitle: range,
+        generatedLabel,
+        columns: [t('receipt.number'), t('finance.date'), t('reports.family'), t('filters.house'), t('filters.area'), t('collections.type'), t('dues.period'), t('payments.method'), t('reports.collector'), t('finance.amount')],
+        rows: filteredPayments.map((p) => [
+          p.receiptId,
+          format(p.collectedAt.toDate(), 'dd MMM yyyy'),
+          familyById.get(p.familyId)?.familyName ?? '',
+          houseById.get(p.houseId)?.houseCode ?? '',
+          areaById.get(p.areaId) ?? '',
+          typeById.get(p.contributionTypeId)?.name ?? '',
+          p.period,
+          t(`payments.methods.${p.paymentMethod}`),
+          p.collectorName ?? '',
+          money(p.amount),
+        ]),
+        totals: [t('reports.total'), '', '', '', '', '', '', '', '', money(totals.collected)],
+        numericColumns: [9],
+      }
+    }
+    if (visibleTab === 'arrears') {
+      return {
+        heading,
+        title: t('reports.arrears'),
+        subtitle: period,
+        generatedLabel,
+        columns: [t('reports.family'), t('filters.house'), t('filters.area'), t('collections.type'), t('dues.period'), t('dues.expected'), t('dues.paid'), t('dues.balance'), t('common.status')],
+        rows: filteredDues.map((d) => [
+          familyById.get(d.familyId)?.familyName ?? '',
+          houseById.get(d.houseId)?.houseCode ?? '',
+          areaById.get(d.areaId) ?? '',
+          typeById.get(d.contributionTypeId)?.name ?? '',
+          d.period,
+          money(d.expectedAmount),
+          money(d.paidAmount),
+          money(d.balance),
+          t(`dues.status.${d.status}`),
+        ]),
+        totals: [t('reports.total'), '', '', '', '',
+          money(filteredDues.reduce((s, d) => s + d.expectedAmount, 0)),
+          money(filteredDues.reduce((s, d) => s + d.paidAmount, 0)),
+          money(totals.outstanding), ''],
+        numericColumns: [5, 6, 7],
+      }
+    }
+    return {
+      heading,
+      title: t('reports.finance'),
+      subtitle: range,
+      generatedLabel,
+      columns: [t('finance.type'), t('finance.category'), t('finance.date'), t('finance.referenceId'), t('payments.note'), t('reports.recordedBy'), t('finance.amount')],
+      rows: filteredEntries.map((e) => [
+        t(`finance.types.${e.type}`),
+        e.category,
+        format(e.date.toDate(), 'dd MMM yyyy'),
+        e.referenceId ?? '',
+        e.note ?? '',
+        e.recordedByName ?? '',
+        money(e.amount),
+      ]),
+      numericColumns: [6],
+    }
   }
 
   function renderYearly() {
@@ -350,19 +470,20 @@ export function ReportsPage() {
       <PageHeader
         title={t('reports.title')}
         subtitle={t('reports.subtitle')}
-        actions={!isPreview ? <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => window.print()}>{t('reports.print')}</Button>
+        actions={!isPreview ? <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setPreviewOpen(true)}>{t('reports.print')}</Button>
           <Button variant="secondary" onClick={exportCurrent}>{t('reports.exportCsv')}</Button>
           <Button variant="secondary" onClick={exportBackup}>{t('reports.exportBackup')}</Button>
         </div> : undefined}
       />
       {notice ? <Alert tone="success">{notice}</Alert> : null}
+      {exportError ? <Alert tone="error">{exportError}</Alert> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card><div className="p-4"><p className="text-xs text-slate-500">{t('dashboard.monthCollections')}</p><p className="mt-1 text-lg font-semibold text-slate-900">{formatMoney(totals.collected, i18n.language)}</p></div></Card>
-        <Card><div className="p-4"><p className="text-xs text-slate-500">{t('dashboard.outstanding')}</p><p className="mt-1 text-lg font-semibold text-slate-900">{formatMoney(totals.outstanding, i18n.language)}</p></div></Card>
-        {isAdmin ? <Card><div className="p-4"><p className="text-xs text-slate-500">{t('finance.types.income')}</p><p className="mt-1 text-lg font-semibold text-slate-900">{formatMoney(totals.income, i18n.language)}</p></div></Card> : null}
-        {isAdmin ? <Card><div className="p-4"><p className="text-xs text-slate-500">{t('finance.types.expense')}</p><p className="mt-1 text-lg font-semibold text-slate-900">{formatMoney(totals.expense, i18n.language)}</p></div></Card> : null}
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <StatCard label={t('dashboard.monthCollections')} value={formatMoney(totals.collected, i18n.language)} />
+        <StatCard label={t('dashboard.outstanding')} value={formatMoney(totals.outstanding, i18n.language)} />
+        {isAdmin ? <StatCard label={t('finance.types.income')} value={formatMoney(totals.income, i18n.language)} /> : null}
+        {isAdmin ? <StatCard label={t('finance.types.expense')} value={formatMoney(totals.expense, i18n.language)} /> : null}
       </div>
 
       <Card>
@@ -444,6 +565,21 @@ export function ReportsPage() {
         )}
         </div>
       </Card>
+      {previewOpen ? (() => {
+        const table = buildCurrentTable()
+        const wide = table.columns.length > 7
+        return (
+          <ReportPreviewModal
+            open
+            onClose={() => setPreviewOpen(false)}
+            title={table.title}
+            fileName={`${visibleTab}-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`}
+            html={buildReportHtml(table, i18n.language)}
+            landscape={wide}
+            layoutWidth={table.columns.length > 12 ? 1500 : wide ? 1100 : 760}
+          />
+        )
+      })() : null}
     </div>
   )
 }

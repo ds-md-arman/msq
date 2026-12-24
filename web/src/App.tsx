@@ -13,6 +13,7 @@ import { FamiliesPage } from './pages/FamiliesPage'
 import { HousesPage } from './pages/HousesPage'
 import { FinancePage } from './pages/FinancePage'
 import { NoticesPage } from './pages/NoticesPage'
+import { FundsPage } from './pages/FundsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="dues" element={<DuesPage />} />
             <Route path="unpaid" element={<UnpaidPage />} />
             <Route path="notices" element={<NoticesPage />} />
+            <Route path="funds" element={<FundsPage />} />
             <Route
               path="contribution-types"
               element={

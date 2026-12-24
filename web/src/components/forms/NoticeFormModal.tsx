@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/auth-context'
 import { createNotice, updateNotice } from '../../data/notices'
-import { firestoreErrorMessage } from '../../lib/firestore-errors'
+import { firestoreErrorWithHint } from '../../lib/firestore-errors'
 import { noticeSchema, type NoticeValues } from '../../lib/validation'
 import type { Notice } from '../../types/entities'
 import { Alert } from '../ui/Alert'
@@ -62,7 +62,7 @@ export function NoticeFormModal({ open, notice, onClose, onSaved }: NoticeFormMo
       }
       onSaved()
     } catch (error) {
-      setServerError(firestoreErrorMessage(error, t))
+      setServerError(firestoreErrorWithHint(error, t, t('notices.permissionHint')))
     }
   }
 
